@@ -58,7 +58,12 @@ async function runPsqlScript(db, sql) {
     if (k === chunks.length - 1) { await db.exec(substitute(chunk, vars)); break; }
     const cut = lastStatementStart(chunk);
     if (chunk.slice(0, cut).trim()) await db.exec(substitute(chunk.slice(0, cut), vars));
-    const res = await db.query(substitute(chunk.slice(cut), vars));
+    const stmt = substitute(chunk.slice(cut), vars);
+    let res;
+    try { res = await db.query(stmt); } catch (e) { throw new Error(`${e.message}
+   in: ${stmt.trim().slice(0, 240)}`); }
+    if (!res.rows.length) throw new Error(`\gset query returned no rows
+   in: ${stmt.trim().slice(0, 240)}`);
     for (const [k2, v] of Object.entries(res.rows[0] ?? {})) vars[k2] = asText(v);
   }
 }

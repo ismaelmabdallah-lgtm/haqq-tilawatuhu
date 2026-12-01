@@ -88,7 +88,7 @@ export function PartInput({ part, value, onChange, disabled, name }: Props) {
       };
       return (
         <p className="leading-[3]">
-          {splitSlots(part.text).map((seg, i) => seg.kind === "text" ? <span key={i}>{seg.value}</span> : part.type === "fill_blank" ? (
+          {splitSlots(part.text ?? "").map((seg, i) => seg.kind === "text" ? <span key={i}>{seg.value}</span> : part.type === "fill_blank" ? (
             <input key={i} type="text" dir="rtl" aria-label={`الفراغ ${seg.id}`} disabled={disabled}
               className="mx-1 inline-block w-36 rounded-md border-b-2 border-brand-500 bg-brand-50/50 px-2 text-center"
               value={slots[seg.id] ?? ""} onChange={(e) => set(seg.id, e.target.value)} />

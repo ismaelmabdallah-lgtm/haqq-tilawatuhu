@@ -87,8 +87,9 @@ export function isAnswered(part: Part, r: PartResponse | undefined): boolean {
   return false;
 }
 
-/** {slotId} placeholders in fill_blank / drag_drop text. */
-export function splitSlots(text: string): ({ kind: "text"; value: string } | { kind: "slot"; id: string })[] {
+/** {slotId} placeholders in fill_blank / drag_drop text. A missing text yields no segments (never throws). */
+export function splitSlots(input: string | null | undefined): ({ kind: "text"; value: string } | { kind: "slot"; id: string })[] {
+  const text = typeof input === "string" ? input : "";
   const out: ({ kind: "text"; value: string } | { kind: "slot"; id: string })[] = [];
   let last = 0;
   for (const m of text.matchAll(/\{([A-Za-z0-9_-]+)\}/g)) {

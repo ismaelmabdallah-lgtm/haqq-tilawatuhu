@@ -28,13 +28,21 @@ Uploads go from the admin UI straight to the private bucket **`materials`** (`sr
 * Essay/audio question types are rejected in the question builder; `/admin/grading/` is hidden from the sidebar (route, SQL and player support remain).
 * New formal exams default to "requires account"; practice exams stay open to guests.
 
+## Question bank (simple workflow)
+
+* `/admin/questions/edit/` — visual form for the 4 auto-graded types (اختيار من متعدد · صح أو خطأ · أكمل الفراغ · اختيار متعدد): lesson → type → question → answers → save. `src/lib/questions/simple.ts` maps the form 1:1 onto the **existing** stored prompt/key formats (no exam-engine change). Questions it cannot represent (matching, tables, multi-part, legacy all-or-nothing) open in the advanced JSON editor (`?advanced=1`).
+* Multi-select uses `scoring: "partial"`: (correct chosen − wrong chosen) ÷ correct total, never below 0. Blanks accept alternatives; grading ignores diacritics and hamza/ta-marbuta forms.
+* Editing a published question creates a new version (published, old one archived); exams keep the version they were built with. "Delete" = archive.
+* `/admin/questions/import/` — download an XLSX template generated in the browser from the live lesson list (`Lessons_Reference` sheet + dropdowns, ExcelJS loaded only on this page), upload XLSX/CSV, preview with Excel row numbers (local validation + a dry run against the bank), import valid rows in batches of 100. Re-uploading never duplicates (fingerprints).
+* The exam builder only offers the current published version of non-archived questions.
+
 ## Quranic text
 
 `scripts/quran-setup.mjs` downloads/verifies the Tanzil Uthmani v1.1 text (SHA-256 over LF-normalized content, so Windows and Linux checkouts agree) and writes `public/quran/`. Text appears only via references.
 
 ## Tests without the live database
 
-* `npm run test:db:pglite` — shim + migrations 0001–0006 + seed; `supabase/tests/10_*` (93 checks) and `20_*` (27 checks: direct publishing, level files, storage permissions, answer keys, guest attempt); then the test seed round trip.
+* `npm run test:db:pglite` — shim + migrations 0001–0007 + seed; `supabase/tests/10_*` (93 checks), `20_*` (27: direct publishing, level files, storage permissions, answer keys, guest attempt) and `30_*` (46: simple questions, import, duplicates, versioning, grading of every type incl. multi-select partial credit); then the test seed round trip.
 * `npm run test:e2e` — starts `tests/e2e/fake-supabase-server.mjs` (PGlite + real schema + `tests/fixtures/e2e-content.sql`, serving REST/Storage/Auth), **builds the site from it**, serves `out/` with `wrangler pages dev`, and runs the browser suites. Static and live data come from the same database, so the hybrid behaviour (publish/archive without rebuild, DB-down resilience) is tested for real.
 
 ## Known workarounds

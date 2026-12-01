@@ -65,7 +65,7 @@ try {
   const cli = join(process.cwd(), "node_modules", "wrangler", "bin", "wrangler.js");
   const pages = start([cli, "pages", "dev", "out", "--port", PORT, "--compatibility-date=2026-11-01"], ".wrangler/e2e-server.log");
   await waitFor(BASE, "Pages emulator", pages);
-  for (const suite of ["shell-routes", "public-site", "exam-flow", "admin-flow"]) {
+  for (const suite of ["shell-routes", "public-site", "exam-flow", "admin-flow", "question-bank"]) {
     console.log(`\n── ${suite}`);
     if (children.some((c) => c.exitCode !== null)) { failed = true; console.log("a test server exited — see .wrangler/e2e-*.log"); break; }
     try { run(`node tests/e2e/${suite}.mjs`, { BASE_URL: BASE }); } catch { failed = true; }

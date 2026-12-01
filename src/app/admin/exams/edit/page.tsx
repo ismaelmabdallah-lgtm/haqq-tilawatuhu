@@ -6,6 +6,8 @@ import { useAdmin } from "@/components/admin/AdminShell";
 import { FieldInput, fromFormValue, toFormValue, type FormValue } from "@/components/admin/FieldInput";
 import type { Field } from "@/lib/admin/entities";
 import { table } from "@/lib/admin/db";
+import type { Prompt } from "@/domain/questions/schema";
+import { previewText, simpleTypeOf, TYPE_LABEL } from "@/lib/questions/simple";
 import { errorMessage } from "@/lib/errors";
 import { arDigits } from "@/lib/quran/ref";
 import { isUuid, shellHref } from "@/lib/shell-route";
@@ -13,7 +15,7 @@ import { getBrowserClient } from "@/lib/supabase/client";
 
 type Row = Record<string, unknown>;
 type EQ = { id: string; question_version_id: string; sort_order: number; is_required: boolean; section: string | null };
-type V = { id: string; version_no: number; total_marks: number; prompt: { stem?: string } };
+type V = { id: string; version_no: number; total_marks: number; prompt: Prompt };
 
 const STATUS: Record<string, string> = { draft: "مسودة", published: "منشور", closed: "مغلق", archived: "مؤرشف" };
 
@@ -52,13 +54,20 @@ function ExamEditor({ examId }: { examId: string | null }) {
   const [exam, setExam] = useState<Row | null | undefined>(examId ? undefined : null);
   const [values, setValues] = useState<Record<string, FormValue>>(() => Object.fromEntries(FIELDS.map((f) => [f.name, toFormValue(f, DEFAULTS[f.name] ?? null)])));
   const [paper, setPaper] = useState<EQ[]>([]);
+  /** pickable: the current published version of each non-archived question */
   const [versions, setVersions] = useState<V[]>([]);
+  /** versions actually on this exam's paper (any status — published papers are frozen) */
+  const [paperVersions, setPaperVersions] = useState<V[]>([]);
   const [pick, setPick] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const load = useCallback(async () => {
-    const pub = await table<V>("question_versions").select("id,version_no,total_marks,prompt").eq("status", "published").eq("scientifically_verified", true).limit(2000);
-    setVersions(pub.data ?? []);
+    const [qs, pub] = await Promise.all([
+      table<{ id: string; current_version_id: string | null }>("questions").select("id,current_version_id").eq("is_archived", false).limit(10000),
+      table<V>("question_versions").select("id,version_no,total_marks,prompt").eq("status", "published").eq("scientifically_verified", true).limit(10000),
+    ]);
+    const current = new Set((qs.data ?? []).map((q) => q.current_version_id).filter(Boolean));
+    setVersions((pub.data ?? []).filter((v) => current.has(v.id)));
     if (!examId) return;
     const [e, eq] = await Promise.all([
       table("exams").select("*").eq("id", examId).maybeSingle(),
@@ -67,6 +76,9 @@ function ExamEditor({ examId }: { examId: string | null }) {
     setExam(e.data ?? null);
     if (e.data) setValues(Object.fromEntries(FIELDS.map((f) => [f.name, toFormValue(f, e.data![f.name])])));
     setPaper(eq.data ?? []);
+    const ids = (eq.data ?? []).map((p) => p.question_version_id);
+    const pv = ids.length ? await table<V>("question_versions").select("id,version_no,total_marks,prompt").in("id", ids) : { data: [] as V[] };
+    setPaperVersions(pv.data ?? []);
   }, [examId]);
   useEffect(() => {
     let alive = true;
@@ -78,7 +90,7 @@ function ExamEditor({ examId }: { examId: string | null }) {
   if (examId && exam === null) return <p className="text-danger">الاختبار غير موجود.</p>;
   const status = String(exam?.status ?? "draft");
   const draft = status === "draft";
-  const vById = new Map(versions.map((v) => [v.id, v]));
+  const vById = new Map([...versions, ...paperVersions].map((v) => [v.id, v]));
   const total = paper.reduce((n, p) => n + Number(vById.get(p.question_version_id)?.total_marks ?? 0), 0);
 
   async function save() {
@@ -149,7 +161,7 @@ function ExamEditor({ examId }: { examId: string | null }) {
               return (
                 <li key={p.id} className="flex flex-wrap items-center gap-2 rounded bg-paper p-2 text-sm">
                   <span className="font-bold">{arDigits(i + 1)}.</span>
-                  <span className="flex-1">{v?.prompt.stem ?? p.question_version_id} <span className="text-xs text-muted">({arDigits(Number(v?.total_marks ?? 0))} درجة)</span></span>
+                  <span className="flex-1">{v ? previewText(v.prompt) : p.question_version_id} <span className="text-xs text-muted">({arDigits(Number(v?.total_marks ?? 0))} درجة)</span></span>
                   {draft && (
                     <>
                       <label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={p.is_required} onChange={(e) => void act(() => table("exam_questions").update({ is_required: e.target.checked }).eq("id", p.id), "تم.")} /> إلزامي</label>
@@ -166,7 +178,10 @@ function ExamEditor({ examId }: { examId: string | null }) {
             <div className="mt-3 flex flex-wrap gap-2">
               <select value={pick} onChange={(e) => setPick(e.target.value)} className="tap min-w-60 flex-1 rounded-lg border border-line px-2 text-sm" aria-label="إضافة سؤال منشور">
                 <option value="">— أضف سؤالًا منشورًا ومراجَعًا —</option>
-                {versions.filter((v) => !paper.some((p) => p.question_version_id === v.id)).map((v) => <option key={v.id} value={v.id}>{(v.prompt.stem ?? "").slice(0, 90)} (إ{v.version_no})</option>)}
+                {versions.filter((v) => !paper.some((p) => p.question_version_id === v.id)).map((v) => {
+                  const t = simpleTypeOf(v.prompt);
+                  return <option key={v.id} value={v.id}>{previewText(v.prompt).slice(0, 90)} — {t ? TYPE_LABEL[t] : "متقدم"}</option>;
+                })}
               </select>
               <button type="button" className="tap rounded-lg border border-brand-500 px-3 text-sm text-brand-700" data-add-question
                 onClick={() => pick && void act(() => table("exam_questions").insert({ exam_id: examId, question_version_id: pick, sort_order: paper.length + 1 }), "أُضيف السؤال.").then(() => setPick(""))}>إضافة</button>

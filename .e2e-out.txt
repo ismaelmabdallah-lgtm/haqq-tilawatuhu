@@ -1,0 +1,163 @@
+
+> haqq-tilawatuhu@0.2.0 test:e2e
+> node scripts/run-e2e.mjs
+
+wrote scripts/test_seed.sql and scripts/test_seed_cleanup.sql
+
+> haqq-tilawatuhu@0.2.0 prebuild
+> node scripts/quran-setup.mjs
+
+[quran] verified 6236 ayat (sha256 7f30c647331a…) → public/quran/ (115 files)
+
+> haqq-tilawatuhu@0.2.0 build
+> next build
+
+▲ Next.js 16.4.6 (Turbopack)
+- Environments: .env.local
+✓ Running next.config.ts took 45ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 1444ms
+  Running TypeScript ...
+  Finished TypeScript in 1857ms ...
+  Collecting page data using 11 workers ...
+  Generating static pages using 11 workers (0/58) ...
+  Generating static pages using 11 workers (14/58) 
+  Generating static pages using 11 workers (28/58) 
+  Generating static pages using 11 workers (43/58) 
+✓ Generating static pages using 11 workers (58/58) in 2.8s
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ○ /about
+├ ○ /academy
+├   /academy/characteristics/[code]
+│ ├ ● /academy/characteristics/jahr
+│ ├ ● /academy/characteristics/safeer
+│ └ ● /academy/characteristics/hams
+├ ○ /academy/item
+├   /academy/letters/[n]
+│ ├ ● /academy/letters/1
+│ └ ● /academy/letters/2
+├   /academy/points/[code]
+│ └ ● /academy/points/halq-aqsa
+├ ○ /account
+├ ○ /admin
+├ ○ /admin/academy
+├ ○ /admin/content
+├ ○ /admin/content/edit
+├ ○ /admin/exams
+├ ○ /admin/exams/edit
+├ ○ /admin/grading
+├ ○ /admin/questions
+├ ○ /admin/questions/edit
+├ ○ /admin/questions/import
+├ ○ /admin/review
+├ ○ /admin/team
+├ ○ /announcements
+├   /attempts/[id]
+│ └ ● /attempts/_
+├   /certificates/[id]
+│ └ ● /certificates/_
+├ ○ /encyclopedia
+├   /encyclopedia/[slug]
+│ └ ● /encyclopedia/izhar-halqi
+├ ○ /exams
+├   /exams/[id]
+│ └ ● /exams/_
+├ ○ /learn
+├ ○ /levels
+├   /levels/[level]
+│ ├ ● /levels/l1
+│ ├ ● /levels/l2
+│ ├ ● /levels/l3
+│ └ ● /levels/ijazah
+├   /levels/[level]/[chapter]
+│ ├ ● /levels/ijazah/ijazah-c1
+│ ├ ● /levels/l1/l1-c1
+│ ├ ● /levels/l3/l3-c1
+│ └ ● [+13 more paths]
+├   /levels/[level]/[chapter]/[lesson]
+│ └ ● /levels/l1/l1-c2/zz-test-lesson
+├ ○ /resources
+├ ○ /search
+└ ○ /verify
+
+
+○  (Static)  prerendered as static content
+●  (SSG)     prerendered as static HTML (uses generateStaticParams)
+
+
+> haqq-tilawatuhu@0.2.0 postbuild
+> node scripts/postbuild-flatten-segments.mjs
+
+[postbuild] flattened 56 segment prefetch file(s) (Windows export workaround)
+
+── shell-routes
+✔ /exams/ab2c0d1e-1234-4abc-8def-0123456789ab/ direct open renders the id and keeps the URL
+✔ /exams/ab2c0d1e-1234-4abc-8def-0123456789ab direct open renders the id and keeps the URL
+✔ /exams/ab2c0d1e-1234-4abc-8def-0123456789ab/ survives refresh
+✔ /exams/not-valid!/ shows an invalid-link message
+✔ /attempts/ab2c0d1e-1234-4abc-8def-0123456789ab/ direct open renders the id and keeps the URL
+✔ /attempts/ab2c0d1e-1234-4abc-8def-0123456789ab direct open renders the id and keeps the URL
+✔ /attempts/ab2c0d1e-1234-4abc-8def-0123456789ab/ survives refresh
+✔ /attempts/not-valid!/ shows an invalid-link message
+✔ /certificates/ab2c0d1e-1234-4abc-8def-0123456789ab/ direct open renders the id and keeps the URL
+✔ /certificates/ab2c0d1e-1234-4abc-8def-0123456789ab direct open renders the id and keeps the URL
+✔ /certificates/ab2c0d1e-1234-4abc-8def-0123456789ab/ survives refresh
+✔ /certificates/not-valid!/ shows an invalid-link message
+✔ no uncaught page errors
+
+── public-site
+✔ pages are pre-rendered: the lesson HTML already contains its text and verse (no JavaScript)
+✔ home: RTL, brand emblem, verified hero verse, live level cards
+✔ mobile: fixed bottom navigation with the 4 core tabs + account; no top menu
+✔ desktop: top navigation has exactly the 4 core items + account (no encyclopedia/search)
+✔ levels overview: 4 levels with lesson / file / exam counts
+✔ level hub: downloadable PDF summary (signed Storage URL), lessons and exams; drafts hidden
+✔ a draft file cannot be signed for download (storage RLS)
+✔ lesson: provenance, structured content, verbatim Quran, audio clip, video, files, exam
+✔ lesson progress is saved in the browser for guests
+✔ LIVE: a lesson published after the build appears and opens without a rebuild
+✔ LIVE: a shared link to the new lesson's canonical URL redirects to the live route
+✔ LIVE: archiving hides the lesson again without a rebuild; drafts never open
+✔ pre-rendered pages stay readable when the database is unreachable
+✔ academy hub, letter, point and characteristic pages
+✔ resources page lists published files only
+✔ announcements: pinned shown, expired hidden
+✔ encyclopedia and search remain available (footer links)
+✔ no uncaught page errors
+
+all checks passed
+
+── exam-flow
+✔ exam intro shows settings; guest can start without an account
+✔ question with quran_ref renders verbatim Tanzil text (الفاتحة ٢–٤)
+✔ answers autosave and survive a page refresh
+✔ required questions are enforced before submission
+✔ fill-blank, ordering, matching, table and drag-drop inputs
+✔ no answer key reached the browser before submission
+✔ submission is graded by the database: 14/15 with partial credit, keys and explanation shown
+✔ the result reopens from the same link after refresh
+✖ formal exam shows a server-synced timer and resumes the same attempt
+   page.goto: Timeout 30000ms exceeded.
+✖ essay answer leaves the result pending manual grading
+   locator.fill: Timeout 30000ms exceeded.
+✖ an attempt link opened in another browser (no token) cannot be read
+   page.goto: Timeout 30000ms exceeded.
+✔ when the timer reaches zero the attempt is submitted automatically
+✔ account-only exam asks guests to sign in and offers no start button
+✔ exam list shows the published test exams (live query)
+✔ no uncaught page errors
+
+3 check(s) failed
+
+── admin-flow
+✔ admin gate: guests are asked to sign in, learners are refused
+✔ editor creates a draft lesson and submits it; cannot approve own work
+✔ reviewer starts review from the queue and approves on the editor page
+✔ review admin publishes; the lesson becomes public and scientifically verified
+✔ resources: editors cannot upload files (super admin only) but YouTube resources still work
+✔ reviewer must explain a change request; the editor sees the comment and can edit again

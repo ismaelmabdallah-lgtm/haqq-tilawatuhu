@@ -2063,6 +2063,10 @@ export type Database = {
       }
       heartbeat: { Args: never; Returns: string }
       import_guest_progress: { Args: { p_items: Json }; Returns: number }
+      import_questions: {
+        Args: { p_dry_run?: boolean; p_publish?: boolean; p_rows: Json }
+        Returns: Json
+      }
       is_content_staff: { Args: never; Returns: boolean }
       is_grader: { Args: never; Returns: boolean }
       is_publisher: { Args: never; Returns: boolean }
@@ -2123,6 +2127,10 @@ export type Database = {
       }
       new_question_version: { Args: { p_question: string }; Returns: string }
       norm_answer: { Args: { p: string }; Returns: string }
+      question_fingerprint: {
+        Args: { p_key: Json; p_lesson: string; p_prompt: Json }
+        Returns: string
+      }
       normalize_arabic: { Args: { p: string }; Returns: string }
       notify: {
         Args: {
@@ -2165,6 +2173,18 @@ export type Database = {
         }
         Returns: string
       }
+      save_simple_question: {
+        Args: {
+          p_difficulty: number
+          p_explanation?: string
+          p_key: Json
+          p_lesson: string
+          p_prompt: Json
+          p_publish?: boolean
+          p_question: string
+        }
+        Returns: Json
+      }
       search_content: {
         Args: {
           p_edition?: string
@@ -2188,6 +2208,10 @@ export type Database = {
           p_status: Database["public"]["Enums"]["exam_status"]
         }
         Returns: undefined
+      }
+      simple_question_problem: {
+        Args: { p_key: Json; p_prompt: Json }
+        Returns: string
       }
       setting_num: {
         Args: { p_default: number; p_key: string }

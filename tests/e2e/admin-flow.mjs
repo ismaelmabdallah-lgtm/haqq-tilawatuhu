@@ -32,7 +32,7 @@ let failed = 0;
 async function check(name, fn) {
   try { await fn(); console.log(`✔ ${name}`); } catch (e) { failed++; console.log(`✖ ${name}\n   ${process.env.DEBUG ? e.stack : e.message.split("\n")[0]}`); }
 }
-const go = (page, path) => page.goto(BASE + path, { waitUntil: "load" });
+const go = (page, path) => page.goto(BASE + path, { waitUntil: "domcontentloaded" });   // each step then waits for its own elements
 const status = (page) => page.locator("[data-workflow] [data-status]").first().getAttribute("data-status");
 const dbStatus = async (tbl, id) => (await sql(`select status, scientifically_verified as v from public.${tbl} where id = $1`, [id]))[0];
 async function selectWhenReady(page, sel, value) {
@@ -144,7 +144,7 @@ await check("reviewer must explain a change request; the editor sees the comment
 let questionId = "", versionId = "", examId = "";
 await check("question editor rejects answer data in the prompt and saves a valid version with its key", async () => {
   const page = await pageAs(TEST_USERS.editor);
-  await go(page, "/admin/questions/edit/");
+  await go(page, "/admin/questions/edit/?advanced=1");   // JSON editor (advanced types)
   await page.locator("[data-save-scope]").click();
   await page.waitForURL(/questions\/edit\/\?id=/);
   questionId = new URL(page.url()).searchParams.get("id");
@@ -179,8 +179,8 @@ await check("reviewer sees the answer key during review; review admin publishes 
   await rev.locator(`[data-review-item="${versionId}"] [data-status="approved"]`).waitFor();
   const ra = await pageAs(TEST_USERS.reviewAdmin);
   await go(ra, `/admin/questions/edit/?id=${questionId}`);
-  await ra.locator("[data-version-editor] [data-transition=published]").click();
-  await ra.locator('[data-version-editor] [data-status="published"]').waitFor();
+  await ra.locator("[data-workflow] [data-transition=published]").click();
+  await ra.locator('[data-workflow] [data-status="published"]').waitFor();
   assert.equal((await dbStatus("question_versions", versionId)).status, "published");
   await rev.context().close(); await ra.context().close();
 });
@@ -379,7 +379,7 @@ await check("storage refuses uploads from editors and guests at the server (not 
 
 await check("question builder: essay/audio parts are rejected in v1; no essay template", async () => {
   const page = await pageAs(TEST_USERS.super);
-  await go(page, "/admin/questions/edit/");
+  await go(page, "/admin/questions/edit/?advanced=1");
   await page.locator("[data-save-scope]").click();
   await page.waitForURL(/questions\/edit\/\?id=/);
   await page.locator("[data-prompt-json]").waitFor();

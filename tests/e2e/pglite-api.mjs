@@ -51,8 +51,9 @@ export async function createApi({ extraSql = [] } = {}) {
       from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and proname = $1 limit 1`, [fn]);
     if (!meta.rows.length) return { status: 404, body: { code: "PGRST202", message: `function ${fn} not found` } };
     const typeOf = Object.fromEntries(meta.rows[0].names.map((n, i) => [n, meta.rows[0].types[i] ?? "text"]));
-    const entries = Object.entries(args ?? {}).filter(([, v]) => v !== undefined && v !== null);
+    const entries = Object.entries(args ?? {}).filter(([, v]) => v !== undefined);   // JSON null → SQL NULL (like PostgREST)
     const params = entries.map(([k, v]) => {
+      if (v === null) return null;
       const t = typeOf[k] ?? "text";
       if (t === "json" || t === "jsonb") return JSON.stringify(v);
       if (Array.isArray(v)) return `{${v.map((x) => `"${String(x).replace(/"/g, '\\"')}"`).join(",")}}`;
